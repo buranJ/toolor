@@ -11,6 +11,7 @@ import { ModernNomadsSection } from "@/components/sections/modern-nomads-section
 import { ReviewsSection } from "@/components/sections/reviews-section";
 import { SustainabilitySection } from "@/components/sections/sustainability-section";
 import { getCategoryMosaicImages } from "@/features/admin/catalog-store";
+import { loadPublishedReviews } from "@/features/admin/reviews-store";
 import { getDictionary, isLocale, localeAlternates } from "@/i18n";
 import { commerce } from "@/lib/commerce";
 import type { Product } from "@/types";
@@ -55,9 +56,10 @@ export default async function HomePage({
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
 
-  const [{ items: products }, categoryImages] = await Promise.all([
+  const [{ items: products }, categoryImages, reviews] = await Promise.all([
     commerce.getProducts({ pageSize: 100 }),
     getCategoryMosaicImages(),
+    loadPublishedReviews(locale),
   ]);
   const withImages = products.filter((product) => product.images.length > 0);
   const byImageWealth = [...withImages].sort(
@@ -112,7 +114,7 @@ export default async function HomePage({
         locale={locale}
         product={products.find((product) => Boolean(product.material))}
       />
-      <ReviewsSection locale={locale} />
+      <ReviewsSection locale={locale} reviews={reviews} />
       <AppPromoSection locale={locale} />
     </div>
   );

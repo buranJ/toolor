@@ -45,6 +45,18 @@ content-addressed photo, so replacing one does not affect the catalog or other
 tiles. The homepage reads the current tile pointers on each request. Uploaded
 photos persist across Netlify deployments; older images are not pruned yet.
 
+The homepage reviews section is also managed in `/admin`. The six existing
+placeholder reviews remain editable and are marked as demonstrations. An owner
+can add, edit, hide, delete and reorder up to 30 reviews, and choose a rating
+from one to five. Each review has separate name, city, context and quote fields
+for Russian, English and Kyrgyz. A new review starts as a draft; all fields in
+all three languages must be filled before it can be shown. The first published
+review gets the prominent card. Changes are stored in the same private Blobs
+namespace under a separate key and persist across deployments. The editor
+warns that the demonstration reviews need replacement with verified customer
+testimonials and consent; toggling the demonstration marker does not itself
+verify a testimonial.
+
 The store is read by server-rendered catalog pages and by checkout's existing
 commerce-provider contract. Admin changes persist across Netlify deployments.
 Next navigation may keep an already-open client page in memory; refresh the

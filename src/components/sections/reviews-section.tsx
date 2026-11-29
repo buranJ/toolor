@@ -1,14 +1,15 @@
 import { Container } from "@/components/ui/container";
 import { ScrollRevealMark } from "@/components/ui/scroll-reveal-mark";
-import { getReviews } from "@/data/reviews";
 import type { Review } from "@/data/reviews";
-import { getDictionary, type Locale } from "@/i18n";
+import { format, getDictionary, type Locale } from "@/i18n";
 
 function Stars({
   label,
+  rating,
   tone = "brand",
 }: {
   label: string;
+  rating: number;
   tone?: "brand" | "white";
 }) {
   const color = tone === "white" ? "#ffffff" : "var(--brand-blue)";
@@ -20,7 +21,7 @@ function Stars({
           aria-hidden="true"
           className="size-[1.05rem]"
           viewBox="0 0 24 24"
-          fill={color}
+          fill={index < rating ? color : "none"}
           stroke={color}
           strokeWidth="1.2"
           strokeLinejoin="round"
@@ -75,7 +76,7 @@ function FeaturedReview({
         className="pointer-events-none absolute -bottom-24 -left-16 size-72 rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.1)_0%,transparent_72%)]"
       />
       <div className="relative">
-        <Stars label={ratingLabel} tone="white" />
+        <Stars label={ratingLabel} rating={review.rating} tone="white" />
         <blockquote className="mt-6 font-serif text-[clamp(1.6rem,2.6vw,2.4rem)] leading-[1.2] text-balance">
           {review.quote}
         </blockquote>
@@ -102,7 +103,7 @@ function ReviewCard({
 }) {
   return (
     <article className="group border-line bg-surface relative flex flex-col overflow-hidden rounded-[2rem] border p-6 shadow-[var(--shadow-soft)] transition-all duration-300 hover:-translate-y-1 hover:border-transparent hover:shadow-[var(--shadow-card)]">
-      <Stars label={ratingLabel} />
+      <Stars label={ratingLabel} rating={review.rating} />
       <blockquote className="text-ink mt-4 flex-1 text-[0.95rem] leading-relaxed">
         {review.quote}
       </blockquote>
@@ -121,10 +122,17 @@ function ReviewCard({
   );
 }
 
-export function ReviewsSection({ locale }: { locale: Locale }) {
+export function ReviewsSection({
+  locale,
+  reviews,
+}: {
+  locale: Locale;
+  reviews: Review[];
+}) {
   const d = getDictionary(locale);
   const copy = d.home.reviews;
-  const [featured, ...rest] = getReviews(d);
+  const [featured, ...rest] = reviews;
+  if (!featured) return null;
 
   return (
     <section
@@ -147,12 +155,15 @@ export function ReviewsSection({ locale }: { locale: Locale }) {
 
         <div className="mt-12 grid gap-5 md:mt-14 md:grid-cols-2 lg:auto-rows-fr lg:grid-cols-3">
           {featured ? (
-            <FeaturedReview ratingLabel={copy.ratingAria} review={featured} />
+            <FeaturedReview
+              ratingLabel={format(copy.ratingAria, { rating: featured.rating })}
+              review={featured}
+            />
           ) : null}
           {rest.map((review) => (
             <ReviewCard
-              key={review.name}
-              ratingLabel={copy.ratingAria}
+              key={review.id}
+              ratingLabel={format(copy.ratingAria, { rating: review.rating })}
               review={review}
             />
           ))}

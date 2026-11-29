@@ -82,3 +82,9 @@ explicitly chose to import rows marked `Активен: Нет` as well as `Да
 articles group variants; zero source prices remain unknown and cannot enter
 checkout. HTTP 404/410 source photos are counted and omitted at publication,
 while other photo errors still stop preparation.
+On 2026-11-29 the owner chose to manage homepage reviews in the admin, with
+separate Russian, English and Kyrgyz content. The six demonstration reviews
+remain editable. New reviews start unpublished and require complete translations
+before publication; ratings and display order are also editable. Review data
+is stored separately from catalog data in the existing private Netlify Blobs
+namespace, with conditional writes to reject stale edits.
