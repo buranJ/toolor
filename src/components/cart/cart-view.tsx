@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   LOCAL_CART_KEY,
@@ -83,6 +84,13 @@ export function CartView({ locale }: { locale: Locale }) {
                   alt: item.name,
                 }))}
                 sizes="(max-width: 768px) 120px, 208px"
+                fallback={
+                  <ProductPhotoPending
+                    className="absolute inset-0"
+                    label={d.product.photoSoon}
+                    compact
+                  />
+                }
               />
             </Link>
             <div className="min-w-0">

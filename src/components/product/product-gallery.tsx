@@ -4,6 +4,7 @@ import type { TouchEvent } from "react";
 import { useRef, useState, useSyncExternalStore } from "react";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { ProductImageViewer } from "@/components/product/product-image-viewer";
 import { format, getDictionary, type Locale } from "@/i18n";
 import type { ProductImage } from "@/types";
@@ -25,12 +26,10 @@ function useIsHydrated() {
 export function ProductGallery({
   images,
   locale,
-  productName,
   productType,
 }: {
   images: ProductImage[];
   locale: Locale;
-  productName: string;
   productType?: string;
 }) {
   const d = getDictionary(locale);
@@ -67,10 +66,10 @@ export function ProductGallery({
 
   if (!activeImage) {
     return (
-      <div className="editorial-fallback relative min-h-[30rem]">
-        <span className="mono-meta">{productName}</span>
-        <span className="mono-meta text-white/55">{d.product.photosSoon}</span>
-      </div>
+      <ProductPhotoPending
+        className="min-h-[30rem] rounded-[1.5rem]"
+        label={d.product.photosSoon}
+      />
     );
   }
 
@@ -117,6 +116,12 @@ export function ProductGallery({
           key={activeImage.id}
           priority
           sizes="(max-width: 1023px) 100vw, 58vw"
+          fallback={
+            <ProductPhotoPending
+              className="absolute inset-0"
+              label={d.product.photosSoon}
+            />
+          }
         />
         <div aria-hidden="true" className="product-gallery-main-scrim" />
         <button

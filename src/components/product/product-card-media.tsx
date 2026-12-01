@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import type { ProductImage } from "@/types";
 
 /** Fetch the alternate photo on real interaction, not for every off-screen card. */
@@ -51,11 +52,15 @@ export function ProductCardMedia({
             priority={priority}
             sizes={sizes}
             fallbackLabel={fallbackLabel}
+            fallback={
+              <ProductPhotoPending
+                className="absolute inset-0"
+                label={photoSoon}
+              />
+            }
           />
         ) : (
-          <span className="text-muted absolute inset-0 grid place-items-center px-5 text-center text-xs tracking-[0.14em] uppercase">
-            {photoSoon}
-          </span>
+          <ProductPhotoPending className="absolute inset-0" label={photoSoon} />
         )}
         {requested && alternate && !failed ? (
           <Image

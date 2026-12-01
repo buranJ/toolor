@@ -118,7 +118,6 @@ export default async function ProductPage({
             <ProductGallery
               images={product.images}
               locale={locale}
-              productName={product.name}
               productType={product.productType}
             />
           </div>

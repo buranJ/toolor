@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { LOCAL_CART_KEY, readLocalCart } from "@/features/cart/local-cart";
 import { format, getDictionary, localePath, type Locale } from "@/i18n";
 import { formatMoney } from "@/lib/utils";
@@ -79,6 +80,13 @@ export function CartDrawer({ locale }: { locale: Locale }) {
                       }))}
                       sizes="96px"
                       fallbackLabel="TOOLOR"
+                      fallback={
+                        <ProductPhotoPending
+                          className="absolute inset-0"
+                          label={d.product.photoSoon}
+                          compact
+                        />
+                      }
                     />
                   </Link>
                   <div className="flex min-w-0 flex-col">

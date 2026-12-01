@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 
 import { getStore } from "@netlify/blobs";
 import { z } from "zod";
@@ -8,6 +8,8 @@ import { generatedProductFileSchema } from "@/lib/commerce/importers/toolor-prod
 const activeSchema = z.object({
   id: z.uuid(),
   publishedAt: z.iso.datetime(),
+  draftId: z.uuid().optional(),
+  draftEtag: z.string().optional(),
 });
 
 export const prioritiesSchema = z.object({
@@ -192,14 +194,19 @@ export async function replaceDraft(value: DraftCatalog, etag: string) {
 export async function publishDraft(value: DraftCatalog, etag: string) {
   assertCatalogWritable();
   const catalog = generatedProductFileSchema.parse(value.catalog);
-  const key = `catalog/versions/${value.id}`;
+  // A draft may be published before all supplier photos are ready, then
+  // published again after more photos arrive. Keep each publication immutable.
+  const versionId = randomUUID();
+  const key = `catalog/versions/${versionId}`;
   await store().setJSON(key, catalog, { onlyIfNew: true });
   const current = await getDraft();
   if (!current || current.etag !== etag || current.draft.id !== value.id)
     throw new Error("Draft changed before publication");
   await store().setJSON("catalog/active", {
-    id: value.id,
+    id: versionId,
     publishedAt: new Date().toISOString(),
+    draftId: value.id,
+    draftEtag: etag,
   });
 }
 

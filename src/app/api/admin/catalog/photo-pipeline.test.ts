@@ -125,4 +125,54 @@ describe("catalog photo preparation", () => {
       "v1",
     );
   });
+
+  it("publishes prepared photos and omits pending or missing source URLs", async () => {
+    const readyUrl = "https://i.postimg.cc/ready.jpg";
+    const pendingUrl = "https://i.postimg.cc/pending.jpg";
+    const missingUrl = "https://i.postimg.cc/missing.jpg";
+    storage.getDraft.mockResolvedValueOnce({
+      etag: "v3",
+      draft: {
+        id: "draft-1",
+        imageUrls: [readyUrl, pendingUrl, missingUrl],
+        prepared: {
+          [readyUrl]: "a".repeat(64),
+          [missingUrl]: "missing",
+        },
+        catalog: {
+          products: [
+            { images: [{ url: readyUrl }, { url: pendingUrl }] },
+            { images: [{ url: missingUrl }] },
+          ],
+        },
+      },
+    });
+
+    const response = await publish(request("publish"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      productCount: 2,
+      unpreparedPhotos: 1,
+      omittedPhotos: 2,
+    });
+    expect(storage.publishDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        catalog: {
+          products: [
+            {
+              images: [
+                {
+                  url: `/api/catalog-image/${"a".repeat(64)}`,
+                  status: "reachable",
+                  httpStatus: 200,
+                },
+              ],
+            },
+            { images: [] },
+          ],
+        },
+      }),
+      "v3",
+    );
+  });
 });

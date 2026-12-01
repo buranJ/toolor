@@ -28,7 +28,16 @@ export async function GET(request: NextRequest) {
       getCategoryMosaicImages(),
     ]);
     const draft = draftRecord?.draft;
-    const visibleDraft = draft && draft.id !== active?.active.id ? draft : null;
+    const hasPendingPhotos = draft?.imageUrls.some(
+      (url) => !draft.prepared[imageUrlKey(url)],
+    );
+    const alreadyPublished =
+      draft &&
+      (draft.id === active?.active.id ||
+        (draft.id === active?.active.draftId &&
+          draftRecord?.etag === active?.active.draftEtag));
+    const visibleDraft =
+      draft && (hasPendingPhotos || !alreadyPublished) ? draft : null;
     return privateJson({
       active: active?.active ?? null,
       products: catalog.products.map((product) => ({

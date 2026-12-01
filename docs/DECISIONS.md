@@ -86,6 +86,12 @@ On 2026-11-30, photo preparation was made resumable after per-image source
 timeouts: successful images in a batch are committed, the browser retries, and
 an owner may explicitly skip only the failed source image. Storage failures
 remain retry-only; they cannot be treated as missing product photos.
+On 2026-11-30 the owner asked to publish the catalog before every supplier
+photo is ready. The admin now confirms the omitted-photo count, strips all
+unprocessed supplier URLs from the published catalog, and shows a neutral
+generated placeholder for products with no usable image. Each publication gets
+its own immutable version, allowing a partial draft to be completed and
+republished later.
 On 2026-11-29 the owner chose to manage homepage reviews in the admin, with
 separate Russian, English and Kyrgyz content. The six demonstration reviews
 remain editable. New reviews start unpublished and require complete translations

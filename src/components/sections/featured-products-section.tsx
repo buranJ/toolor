@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { ProductCard } from "@/components/product/product-card";
 import { Container } from "@/components/ui/container";
 import { TextLink } from "@/components/ui/link";
@@ -85,6 +86,12 @@ export function FeaturedProductsSection({
                 images={detailImages}
                 sizes="(max-width: 1024px) 100vw, 42vw"
                 fallbackLabel="Detail / TOOLOR"
+                fallback={
+                  <ProductPhotoPending
+                    className="absolute inset-0"
+                    label={d.product.photoSoon}
+                  />
+                }
               />
               <div className="dark-media-scrim absolute inset-0" />
               <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-5 p-6">

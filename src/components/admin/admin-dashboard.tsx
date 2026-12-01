@@ -245,11 +245,22 @@ export function AdminDashboard({
   }
 
   async function publish() {
-    if (!window.confirm(d.publishConfirm)) return;
+    if (!state?.draft) return;
+    const omittedPhotos =
+      state.draft.imageCount - state.draft.preparedCount + state.draft.skippedCount;
+    if (!window.confirm(
+      omittedPhotos
+        ? format(d.publishWithoutPhotosConfirm, { count: omittedPhotos })
+        : d.publishConfirm,
+    )) return;
     await perform("publish", async () => {
-      await readResponse(await fetch("/api/admin/catalog/publish", { method: "POST" }));
+      const response = await readResponse<{ omittedPhotos: number }>(
+        await fetch("/api/admin/catalog/publish", { method: "POST" }),
+      );
       await refresh();
-      setMessage(d.published);
+      setMessage(response.omittedPhotos
+        ? format(d.publishedWithoutPhotos, { count: response.omittedPhotos })
+        : d.published);
     });
   }
 
@@ -333,6 +344,7 @@ export function AdminDashboard({
                     <p className="mt-1 text-sm text-[#53647c]">{d.draftDescription}</p>
                     <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-sm"><span>{d.products}: <b>{state.draft.productCount}</b></span><span>{d.variants}: <b>{state.draft.variantCount}</b></span><span>{d.photos}: <b>{state.draft.imageCount}</b></span><span>{d.prepared}: <b>{state.draft.preparedCount}</b></span></div>
                     {state.draft.skippedCount > 0 ? <p className="mt-3 text-sm text-[#821d2a]">{d.unavailablePhotos}: {state.draft.skippedCount}</p> : null}
+                    {state.draft.preparedCount < state.draft.imageCount ? <p className="mt-3 text-sm text-[#71531d]">{format(d.pendingPhotoNotice, { count: state.draft.imageCount - state.draft.preparedCount })}</p> : null}
                     <p className="mt-4 text-sm text-[#53647c]">{state.draft.sample.join(" · ")}</p>
                     <ol className="mt-4 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#d7e1f7] bg-white p-3 text-sm">
                       {state.draft.preview.map((product, index) => (
@@ -349,7 +361,7 @@ export function AdminDashboard({
                       {photoFailure ? (
                         <button className="rounded-xl border border-[#821d2a] px-5 py-3 text-sm font-semibold text-[#821d2a] hover:bg-[#fff1f2] disabled:opacity-50" disabled={Boolean(busy)} onClick={skipPhoto} type="button">{d.photoSkip}</button>
                       ) : null}
-                      <button className="rounded-xl bg-[#1544b3] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0d348e] disabled:opacity-50" disabled={Boolean(busy) || state.draft.preparedCount < state.draft.imageCount} onClick={publish} type="button">{d.publish}</button>
+                      <button className="rounded-xl bg-[#1544b3] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0d348e] disabled:opacity-50" disabled={Boolean(busy)} onClick={publish} type="button">{d.publish}</button>
                     </div>
                     {photoFailure ? <p className="mt-3 text-sm text-[#821d2a]">{format(d.photoPrepareFailed, { products: photoFailure.products.join(", ") || d.photoUnknownProduct })}</p> : null}
                   </div>

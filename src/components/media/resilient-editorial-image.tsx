@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -11,17 +12,20 @@ export function ResilientEditorialImage({
   priority = false,
   sizes,
   fallbackLabel = "TOOLOR / Kyrgyzstan",
+  fallback,
 }: {
   images: ProductImage[];
   className?: string;
   priority?: boolean;
   sizes: string;
   fallbackLabel?: string;
+  fallback?: ReactNode;
 }) {
   const [index, setIndex] = useState(0);
   const image = images[index];
 
   if (!image) {
+    if (fallback) return fallback;
     return (
       <div className="editorial-fallback">
         {/* Callers that already print the name over the tile pass an empty

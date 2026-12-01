@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
   LOCAL_CART_KEY,
@@ -564,6 +565,13 @@ export function CheckoutForm({ locale }: { locale: Locale }) {
                     alt: item.name,
                   }))}
                   sizes="56px"
+                  fallback={
+                    <ProductPhotoPending
+                      className="absolute inset-0"
+                      label={d.product.photoSoon}
+                      compact
+                    />
+                  }
                 />
               </span>
               <span className="min-w-0 flex-1">

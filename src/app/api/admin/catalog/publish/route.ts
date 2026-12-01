@@ -19,11 +19,10 @@ export async function POST(request: NextRequest) {
     const pending = current.draft.imageUrls.filter(
       (url) => !current.draft.prepared[imageUrlKey(url)],
     );
-    if (pending.length)
-      return privateJson(
-        { error: `Сначала подготовьте фотографии: осталось ${pending.length}` },
-        409,
-      );
+    const omittedPhotos = current.draft.imageUrls.filter((url) => {
+      const id = current.draft.prepared[imageUrlKey(url)];
+      return !id || id === missingCatalogImage;
+    }).length;
     const published = {
       ...current.draft,
       catalog: {
@@ -33,8 +32,7 @@ export async function POST(request: NextRequest) {
           images: product.images.flatMap((image) => {
             if (image.url.startsWith("/media/products/")) return [image];
             const id = current.draft.prepared[imageUrlKey(image.url)];
-            if (!id) throw new Error("Фото не подготовлено");
-            if (id === missingCatalogImage) return [];
+            if (!id || id === missingCatalogImage) return [];
             return [
               {
                 ...image,
@@ -51,6 +49,8 @@ export async function POST(request: NextRequest) {
     return privateJson({
       ok: true,
       productCount: published.catalog.products.length,
+      unpreparedPhotos: pending.length,
+      omittedPhotos,
     });
   } catch (error: unknown) {
     return privateJson(

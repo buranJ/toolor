@@ -30,9 +30,13 @@ another photo in the batch times out. The browser retries a failed batch twice,
 then shows the affected product and offers another retry or an explicitly
 confirmed skip of that one photo. Skipped photos are counted and omitted from
 the published product. The owner can resume preparation from the saved count
-without uploading the workbook again. Only after all photos are resolved can
-the owner confirm publication. The version record is written first, then the
-active pointer changes. Old versions stay in the store, but **there is no
+without uploading the workbook again. The owner can also confirm publication
+with unprocessed photos: those source URLs are omitted, while already prepared
+photos remain. A product with no usable images receives the same lightweight,
+localized placeholder in cards, its detail page, cart and checkout. The draft
+stays available while photos remain pending, so more photos can be prepared and
+published as a new immutable version later. The version record is written
+first, then the active pointer changes. Old versions stay in the store, but **there is no
 rollback button yet**. The published catalog has no supplier photo URLs.
 
 The product priority list controls the default catalog order and the first six
@@ -71,8 +75,9 @@ large photo import can take minutes and requires the admin tab to remain open.
 Photos that return HTTP 404 or 410 are counted in the draft and omitted from
 the published product. Other source errors stop preparation after retries until
 the owner retries or explicitly skips the affected photo. Storage errors are
-never offered as a reason to skip a photo. Monitor Netlify Blobs and Functions
-usage if the catalog grows.
+never offered as a reason to skip a photo. Unprocessed photo URLs are omitted
+only when the owner confirms a partial publication. Monitor Netlify Blobs and
+Functions usage if the catalog grows.
 
 This is an owner-only first release, not a multi-user CMS. It does not include
 role management, an audit UI, image cropping, collection text editing or

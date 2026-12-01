@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
+import { ProductPhotoPending } from "@/components/media/product-photo-pending";
 import { format, getDictionary, localePath, type Locale } from "@/i18n";
 import { formatMoney } from "@/lib/utils";
 import type { Product } from "@/types";
@@ -108,6 +109,12 @@ export function FeaturedCollectionSlider({
                   images={product.images}
                   sizes="(max-width: 640px) 76vw, (max-width: 1024px) 48vw, 24rem"
                   fallbackLabel={product.productType ?? "TOOLOR"}
+                  fallback={
+                    <ProductPhotoPending
+                      className="absolute inset-0"
+                      label={getDictionary(locale).product.photoSoon}
+                    />
+                  }
                 />
                 <div className="featured-carousel-scrim" />
 

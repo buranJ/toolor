@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { mockProducts } from "@/lib/commerce/mock";
 import { ProductCard } from "./product-card";
+import { ProductGallery } from "./product-gallery";
 
 describe("catalog photo loading", () => {
   it("does not mount an alternate image until keyboard interaction and preserves the primary on failure", () => {
@@ -24,5 +25,19 @@ describe("catalog photo loading", () => {
     render(<ProductCard locale="ru" product={product} />);
     expect(screen.getByText("Цена уточняется")).toBeVisible();
     expect(screen.queryByText(/0 сом/)).not.toBeInTheDocument();
+  });
+  it("shows a branded, accessible placeholder when no product photo exists", () => {
+    const product = { ...mockProducts[0], images: [] };
+    render(<ProductCard locale="ru" product={product} />);
+    expect(
+      screen.getByRole("img", { name: "Фото скоро появится" }),
+    ).toBeVisible();
+    expect(screen.getByText("Фото скоро появится")).toBeVisible();
+  });
+  it("uses the same placeholder on the product detail page", () => {
+    render(<ProductGallery images={[]} locale="ru" />);
+    expect(
+      screen.getByRole("img", { name: "Фото скоро появятся" }),
+    ).toBeVisible();
   });
 });
