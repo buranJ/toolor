@@ -25,8 +25,13 @@ private draft only. If a workbook matches the bundled source hash, existing
 local optimized photos are reused. Otherwise the admin prepares photos in
 batches of three: each source is restricted to known hosts, downloaded with a
 size/time limit, converted to 2400px WebP quality 92 without upscaling, and
-saved as a content-addressed blob. Only after all photos are ready can the
-owner confirm publication. The version record is written first, then the
+saved as a content-addressed blob. Successful photos are committed even when
+another photo in the batch times out. The browser retries a failed batch twice,
+then shows the affected product and offers another retry or an explicitly
+confirmed skip of that one photo. Skipped photos are counted and omitted from
+the published product. The owner can resume preparation from the saved count
+without uploading the workbook again. Only after all photos are resolved can
+the owner confirm publication. The version record is written first, then the
 active pointer changes. Old versions stay in the store, but **there is no
 rollback button yet**. The published catalog has no supplier photo URLs.
 
@@ -64,9 +69,10 @@ storefront after publishing. The 2,000-product / 2,000-photo cap is deliberate.
 Netlify's 6 MB buffered request limit motivates the 4 MB workbook limit; a
 large photo import can take minutes and requires the admin tab to remain open.
 Photos that return HTTP 404 or 410 are counted in the draft and omitted from
-the published product; other network and processing errors stop preparation
-until the source is corrected. Monitor Netlify Blobs and Functions usage if the
-catalog grows.
+the published product. Other source errors stop preparation after retries until
+the owner retries or explicitly skips the affected photo. Storage errors are
+never offered as a reason to skip a photo. Monitor Netlify Blobs and Functions
+usage if the catalog grows.
 
 This is an owner-only first release, not a multi-user CMS. It does not include
 role management, an audit UI, image cropping, collection text editing or

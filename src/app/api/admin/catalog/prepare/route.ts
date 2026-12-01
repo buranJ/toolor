@@ -35,25 +35,37 @@ export async function POST(request: NextRequest) {
         ).length,
         total: current.draft.imageUrls.length,
       });
-    const entries = await Promise.all(
+    const results = await Promise.all(
       pending.map(async (url) => {
+        const key = imageUrlKey(url);
+        let image: Uint8Array;
         try {
-          return [
-            imageUrlKey(url),
-            await saveImage(await prepareCatalogImage(url)),
-          ] as const;
+          image = await prepareCatalogImage(url);
         } catch (error: unknown) {
           if (error instanceof MissingCatalogImageError)
-            return [imageUrlKey(url), missingCatalogImage] as const;
-          throw error;
+            return { kind: "ready", key, id: missingCatalogImage } as const;
+          return { kind: "source-failed", key, url } as const;
+        }
+        try {
+          return { kind: "ready", key, id: await saveImage(image) } as const;
+        } catch {
+          return { kind: "storage-failed" } as const;
         }
       }),
     );
-    const next = {
-      ...current.draft,
-      prepared: { ...current.draft.prepared, ...Object.fromEntries(entries) },
-    };
-    if (!(await replaceDraft(next, current.etag)))
+    const entries = results
+      .filter((result) => result.kind === "ready")
+      .map((result) => [result.key, result.id] as const);
+    const next = entries.length
+      ? {
+          ...current.draft,
+          prepared: {
+            ...current.draft.prepared,
+            ...Object.fromEntries(entries),
+          },
+        }
+      : current.draft;
+    if (entries.length && !(await replaceDraft(next, current.etag)))
       return privateJson(
         { error: "Черновик изменился. Обновите страницу." },
         409,
@@ -64,11 +76,30 @@ export async function POST(request: NextRequest) {
     const skipped = next.imageUrls.filter(
       (url) => next.prepared[imageUrlKey(url)] === missingCatalogImage,
     ).length;
+    if (results.some((result) => result.kind === "storage-failed"))
+      return privateJson(
+        { error: "Не удалось сохранить фотографию. Повторите подготовку." },
+        503,
+      );
+    const failed = results.find((result) => result.kind === "source-failed");
     return privateJson({
-      done: prepared === next.imageUrls.length,
+      done: !failed && prepared === next.imageUrls.length,
       prepared,
       skipped,
       total: next.imageUrls.length,
+      ...(failed
+        ? {
+            failed: {
+              key: failed.key,
+              products: next.catalog.products
+                .filter((product) =>
+                  product.images.some((image) => image.url === failed.url),
+                )
+                .map((product) => product.name)
+                .slice(0, 3),
+            },
+          }
+        : {}),
     });
   } catch (error: unknown) {
     return privateJson(

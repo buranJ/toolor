@@ -6,7 +6,7 @@ import Link from "next/link";
 
 import { AdminCategoryImages, type CategoryTile } from "@/components/admin/admin-category-images";
 import { AdminReviews } from "@/components/admin/admin-reviews";
-import type { Dictionary } from "@/i18n";
+import { format, type Dictionary } from "@/i18n";
 
 type Copy = Dictionary["admin"];
 type ProductRow = {
@@ -38,6 +38,14 @@ type AdminState = {
   priorities: { productIds: string[]; collectionIds: string[] };
   categoryTiles: CategoryTile[];
   draft: Draft | null;
+};
+type PhotoFailure = { key: string; products: string[] };
+type PreparationResponse = {
+  done: boolean;
+  prepared: number;
+  skipped: number;
+  total: number;
+  failed?: PhotoFailure;
 };
 
 async function readResponse<T>(response: Response): Promise<T> {
@@ -78,6 +86,7 @@ export function AdminDashboard({
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [photoFailure, setPhotoFailure] = useState<PhotoFailure | null>(null);
   const [search, setSearch] = useState("");
   const [productOrder, setProductOrder] = useState<string[]>([]);
   const [collectionOrder, setCollectionOrder] = useState<string[]>([]);
@@ -175,22 +184,63 @@ export function AdminDashboard({
         body: form,
       }));
       setFile(null);
+      setPhotoFailure(null);
       await refresh();
     });
   }
 
   async function prepare() {
     await perform("prepare", async () => {
-      for (;;) {
-        const response = await readResponse<{ done: boolean; prepared: number; skipped: number; total: number }>(
-          await fetch("/api/admin/catalog/prepare", { method: "POST" }),
-        );
-        setState((current) => current?.draft
-          ? { ...current, draft: { ...current.draft, preparedCount: response.prepared, skippedCount: response.skipped } }
-          : current);
-        if (response.done) break;
+      setPhotoFailure(null);
+      let retries = 0;
+      let failedKey: string | null = null;
+      try {
+        for (;;) {
+          let response: PreparationResponse;
+          try {
+            response = await readResponse<PreparationResponse>(
+              await fetch("/api/admin/catalog/prepare", { method: "POST" }),
+            );
+          } catch (cause: unknown) {
+            failedKey = null;
+            if (retries++ < 2) continue;
+            throw cause;
+          }
+          setState((current) => current?.draft
+            ? { ...current, draft: { ...current.draft, preparedCount: response.prepared, skippedCount: response.skipped } }
+            : current);
+          if (response.failed) {
+            retries = response.failed.key === failedKey ? retries + 1 : 1;
+            failedKey = response.failed.key;
+            if (retries < 3) continue;
+            setPhotoFailure(response.failed);
+            throw new Error(format(d.photoPrepareFailed, {
+              products: response.failed.products.join(", ") || d.photoUnknownProduct,
+            }));
+          }
+          retries = 0;
+          failedKey = null;
+          if (response.done) break;
+        }
+      } catch (cause: unknown) {
+        await refresh().catch(() => undefined);
+        throw cause;
       }
       await refresh();
+    });
+  }
+
+  async function skipPhoto() {
+    if (!photoFailure || !window.confirm(d.photoSkipConfirm)) return;
+    await perform("skip-photo", async () => {
+      await readResponse(await fetch("/api/admin/catalog/prepare/skip", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: photoFailure.key }),
+      }));
+      setPhotoFailure(null);
+      await refresh();
+      setMessage(d.photoSkipped);
     });
   }
 
@@ -286,9 +336,9 @@ export function AdminDashboard({
                     <p className="mt-4 text-sm text-[#53647c]">{state.draft.sample.join(" · ")}</p>
                     <ol className="mt-4 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#d7e1f7] bg-white p-3 text-sm">
                       {state.draft.preview.map((product, index) => (
-                        <li className="flex justify-between gap-4" key={product.id}>
-                          <span>{index + 1}. {product.name}</span>
-                          <span className="shrink-0 text-[#647084]">{product.sku} · {product.variants} {d.variants.toLowerCase()}</span>
+                        <li className="flex items-start justify-between gap-4" key={product.id}>
+                          <span className="min-w-0 flex-1">{index + 1}. {product.name}</span>
+                          <span className="max-w-[55%] min-w-0 truncate text-[#647084]" title={product.sku}>{product.sku} · {product.variants} {d.variants.toLowerCase()}</span>
                         </li>
                       ))}
                     </ol>
@@ -296,8 +346,12 @@ export function AdminDashboard({
                       {state.draft.preparedCount < state.draft.imageCount ? (
                         <button className="rounded-xl border border-[#1544b3] px-5 py-3 text-sm font-semibold text-[#1544b3] hover:bg-white disabled:opacity-50" disabled={Boolean(busy)} onClick={prepare} type="button">{busy === "prepare" ? `${d.preparing} ${state.draft.preparedCount}/${state.draft.imageCount}` : d.prepare}</button>
                       ) : null}
+                      {photoFailure ? (
+                        <button className="rounded-xl border border-[#821d2a] px-5 py-3 text-sm font-semibold text-[#821d2a] hover:bg-[#fff1f2] disabled:opacity-50" disabled={Boolean(busy)} onClick={skipPhoto} type="button">{d.photoSkip}</button>
+                      ) : null}
                       <button className="rounded-xl bg-[#1544b3] px-5 py-3 text-sm font-semibold text-white hover:bg-[#0d348e] disabled:opacity-50" disabled={Boolean(busy) || state.draft.preparedCount < state.draft.imageCount} onClick={publish} type="button">{d.publish}</button>
                     </div>
+                    {photoFailure ? <p className="mt-3 text-sm text-[#821d2a]">{format(d.photoPrepareFailed, { products: photoFailure.products.join(", ") || d.photoUnknownProduct })}</p> : null}
                   </div>
                 ) : null}
               </section>

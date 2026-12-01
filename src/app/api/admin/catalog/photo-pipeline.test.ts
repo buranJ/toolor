@@ -91,4 +91,38 @@ describe("catalog photo preparation", () => {
       },
     });
   });
+
+  it("commits successful photos when another source times out", async () => {
+    const slowUrl = "https://i.postimg.cc/slow.jpg";
+    const goodUrl = "https://i.postimg.cc/good.jpg";
+    storage.getDraft.mockResolvedValueOnce({
+      etag: "v1",
+      draft: {
+        imageUrls: [slowUrl, goodUrl],
+        prepared: {},
+        catalog: {
+          products: [
+            { name: "Куртка", images: [{ url: slowUrl }] },
+            { name: "Рубашка", images: [{ url: goodUrl }] },
+          ],
+        },
+      },
+    });
+    image.prepareCatalogImage.mockImplementation(async (url) => {
+      if (url === slowUrl) throw new DOMException("Timed out", "TimeoutError");
+      return new Uint8Array([1, 2, 3]);
+    });
+
+    const response = await prepare(request("prepare"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      done: false,
+      prepared: 1,
+      failed: { key: slowUrl, products: ["Куртка"] },
+    });
+    expect(storage.replaceDraft).toHaveBeenCalledWith(
+      expect.objectContaining({ prepared: { [goodUrl]: "a".repeat(64) } }),
+      "v1",
+    );
+  });
 });
