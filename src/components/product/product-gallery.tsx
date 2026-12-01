@@ -67,7 +67,7 @@ export function ProductGallery({
   if (!activeImage) {
     return (
       <ProductPhotoPending
-        className="min-h-[30rem] rounded-[1.5rem]"
+        className="relative min-h-[30rem] rounded-[1.5rem]"
         label={d.product.photosSoon}
       />
     );

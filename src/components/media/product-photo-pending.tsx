@@ -11,7 +11,7 @@ export function ProductPhotoPending({
   return (
     <div
       aria-label={label}
-      className={`relative flex flex-col items-center justify-center overflow-hidden bg-[#eceae5] bg-[url('/media/placeholders/product-photo-pending.webp')] bg-cover bg-center px-5 text-center ${className}`}
+      className={`flex flex-col items-center justify-center overflow-hidden bg-[#eceae5] bg-[url('/media/placeholders/product-photo-pending.webp')] bg-cover bg-center px-5 text-center ${className}`}
       role="img"
     >
       {compact ? null : (
