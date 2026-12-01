@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { AdminCategoryImages, type CategoryTile } from "@/components/admin/admin-category-images";
+import { AdminProductEditor } from "@/components/admin/admin-product-editor";
 import { AdminReviews } from "@/components/admin/admin-reviews";
 import { format, type Dictionary } from "@/i18n";
 
@@ -13,6 +14,7 @@ type ProductRow = {
   id: string;
   name: string;
   slug: string;
+  sku: string;
   image: string | null;
   price: number;
   featured: boolean;
@@ -88,8 +90,10 @@ export function AdminDashboard({
   const [file, setFile] = useState<File | null>(null);
   const [photoFailure, setPhotoFailure] = useState<PhotoFailure | null>(null);
   const [search, setSearch] = useState("");
+  const [draftSearch, setDraftSearch] = useState("");
   const [productOrder, setProductOrder] = useState<string[]>([]);
   const [collectionOrder, setCollectionOrder] = useState<string[]>([]);
+  const [editingProduct, setEditingProduct] = useState<{ id: string; scope: "draft" | "published" } | null>(null);
 
   function applyState(data: AdminState) {
     setState(data);
@@ -138,7 +142,7 @@ export function AdminDashboard({
   const visibleProducts = productOrder
     .map((id) => productsById.get(id))
     .filter((item): item is ProductRow => Boolean(item))
-    .filter((item) => item.name.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru")));
+    .filter((item) => `${item.name} ${item.sku}`.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru")));
 
   async function perform(name: string, action: () => Promise<void>) {
     setBusy(name);
@@ -346,11 +350,14 @@ export function AdminDashboard({
                     {state.draft.skippedCount > 0 ? <p className="mt-3 text-sm text-[#821d2a]">{d.unavailablePhotos}: {state.draft.skippedCount}</p> : null}
                     {state.draft.preparedCount < state.draft.imageCount ? <p className="mt-3 text-sm text-[#71531d]">{format(d.pendingPhotoNotice, { count: state.draft.imageCount - state.draft.preparedCount })}</p> : null}
                     <p className="mt-4 text-sm text-[#53647c]">{state.draft.sample.join(" · ")}</p>
-                    <ol className="mt-4 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#d7e1f7] bg-white p-3 text-sm">
-                      {state.draft.preview.map((product, index) => (
+                    <label className="mt-4 block text-sm font-medium" htmlFor="admin-draft-search">{d.productSearch}</label>
+                    <input className="mt-2 w-full rounded-xl border border-[#cbd3de] bg-white px-4 py-2.5 text-sm outline-none focus:border-[#1544b3]" id="admin-draft-search" onChange={(event) => setDraftSearch(event.target.value)} type="search" value={draftSearch} />
+                    <ol className="mt-3 max-h-56 space-y-1 overflow-y-auto rounded-xl border border-[#d7e1f7] bg-white p-3 text-sm">
+                      {state.draft.preview.map((product, index) => ({ product, index })).filter(({ product }) => `${product.name} ${product.sku}`.toLocaleLowerCase("ru").includes(draftSearch.toLocaleLowerCase("ru"))).map(({ product, index }) => (
                         <li className="flex items-start justify-between gap-4" key={product.id}>
                           <span className="min-w-0 flex-1">{index + 1}. {product.name}</span>
                           <span className="max-w-[55%] min-w-0 truncate text-[#647084]" title={product.sku}>{product.sku} · {product.variants} {d.variants.toLowerCase()}</span>
+                          <button className="shrink-0 rounded-lg border border-[#cbd3de] px-3 py-1 text-xs font-medium text-[#1544b3] hover:bg-[#eef2ff]" onClick={() => setEditingProduct({ id: product.id, scope: "draft" })} type="button">{d.productEdit}</button>
                         </li>
                       ))}
                     </ol>
@@ -374,6 +381,7 @@ export function AdminDashboard({
 
               <section className="rounded-3xl bg-white p-6 shadow-sm sm:p-8" aria-labelledby="admin-priority-title">
                 <div className="mb-6 flex flex-wrap items-end justify-between gap-4"><div><h2 id="admin-priority-title" className="text-2xl font-semibold">{d.priorityTitle}</h2><p className="mt-2 text-sm text-[#647084]">{d.priorityHint}</p></div><button className="rounded-xl bg-[#161b21] px-5 py-3 text-sm font-semibold text-white hover:bg-[#323940] disabled:opacity-50" disabled={Boolean(busy)} onClick={saveOrder} type="button">{d.saveOrder}</button></div>
+                {state.draft ? <p className="mb-5 rounded-xl bg-[#f4f7ff] p-3 text-sm text-[#53647c]">{d.productEditDraftFirst}</p> : null}
                 <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
                   <div>
                     <label className="mb-2 block text-sm font-medium" htmlFor="admin-search">{d.productSearch}</label>
@@ -386,6 +394,7 @@ export function AdminDashboard({
                           {product.image ? <Image alt="" className="h-14 w-12 shrink-0 rounded-lg bg-[#eef1f4] object-cover" height={56} src={product.image} width={48} /> : <span className="h-14 w-12 shrink-0 rounded-lg bg-[#eef1f4]" />}
                           <span className="min-w-0 flex-1 truncate text-sm font-medium" title={product.name}>{product.name}</span>
                           <div className="flex shrink-0 gap-1">
+                            <button aria-label={`${d.productEdit}: ${product.name}`} className="rounded-lg border border-[#dce1e7] px-2 py-1 text-xs font-medium text-[#1544b3] hover:bg-[#eef2ff] disabled:opacity-40" disabled={!state.active || Boolean(state.draft)} onClick={() => setEditingProduct({ id: product.id, scope: "published" })} title={state.draft ? d.productEditDraftFirst : d.productEdit} type="button">{d.productEdit}</button>
                             <button aria-label={`${d.top}: ${product.name}`} className="rounded-lg border border-[#dce1e7] px-2 py-1 text-xs hover:bg-[#eef2ff] disabled:opacity-30" disabled={index === 0} onClick={() => setProductOrder((items) => reordered(items, product.id, 0))} title={d.top} type="button">⇡</button>
                             <button aria-label={`${d.up}: ${product.name}`} className="rounded-lg border border-[#dce1e7] px-2 py-1 text-xs hover:bg-[#eef2ff] disabled:opacity-30" disabled={index === 0} onClick={() => setProductOrder((items) => reordered(items, product.id, index - 1))} title={d.up} type="button">↑</button>
                             <button aria-label={`${d.down}: ${product.name}`} className="rounded-lg border border-[#dce1e7] px-2 py-1 text-xs hover:bg-[#eef2ff] disabled:opacity-30" disabled={index === productOrder.length - 1} onClick={() => setProductOrder((items) => reordered(items, product.id, index + 1))} title={d.down} type="button">↓</button>
@@ -414,6 +423,7 @@ export function AdminDashboard({
               </section>
             </>
           ) : <p>{d.loading}</p>}
+          {editingProduct ? <AdminProductEditor copy={d} id={editingProduct.id} key={`${editingProduct.scope}:${editingProduct.id}`} onClose={() => setEditingProduct(null)} onSaved={refresh} scope={editingProduct.scope} /> : null}
         </main>
       )}
       {error ? <p aria-live="assertive" className="fixed right-4 bottom-4 max-w-md rounded-xl bg-[#821d2a] p-4 text-sm text-white shadow-lg">{error}</p> : null}

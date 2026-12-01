@@ -210,6 +210,38 @@ export async function publishDraft(value: DraftCatalog, etag: string) {
   });
 }
 
+export async function replaceActiveCatalog(
+  value: z.infer<typeof generatedProductFileSchema>,
+  expectedVersionId: string,
+) {
+  assertCatalogWritable();
+  const current = await store().getWithMetadata("catalog/active", {
+    type: "json",
+    consistency: "strong",
+  });
+  if (!current?.etag || !current.data) return false;
+  const active = activeSchema.parse(current.data);
+  if (active.id !== expectedVersionId) return false;
+
+  const versionId = randomUUID();
+  await store().setJSON(
+    `catalog/versions/${versionId}`,
+    generatedProductFileSchema.parse(value),
+    { onlyIfNew: true },
+  );
+  const result = await store().setJSON(
+    "catalog/active",
+    {
+      id: versionId,
+      publishedAt: new Date().toISOString(),
+      ...(active.draftId ? { draftId: active.draftId } : {}),
+      ...(active.draftEtag ? { draftEtag: active.draftEtag } : {}),
+    },
+    { onlyIfMatch: current.etag },
+  );
+  return result.modified;
+}
+
 export function imageUrlKey(url: string) {
   return createHash("sha256").update(url).digest("hex");
 }

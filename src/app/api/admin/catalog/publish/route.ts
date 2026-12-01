@@ -30,7 +30,10 @@ export async function POST(request: NextRequest) {
         products: current.draft.catalog.products.map((product) => ({
           ...product,
           images: product.images.flatMap((image) => {
-            if (image.url.startsWith("/media/products/")) return [image];
+            if (
+              image.url.startsWith("/media/products/") ||
+              /^\/api\/catalog-image\/[a-f0-9]{64}$/.test(image.url)
+            ) return [image];
             const id = current.draft.prepared[imageUrlKey(image.url)];
             if (!id || id === missingCatalogImage) return [];
             return [

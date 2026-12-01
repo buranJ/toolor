@@ -175,4 +175,25 @@ describe("catalog photo preparation", () => {
       "v3",
     );
   });
+
+  it("keeps a manually uploaded product photo when publishing a draft", async () => {
+    const photoUrl = `/api/catalog-image/${"b".repeat(64)}`;
+    storage.getDraft.mockResolvedValueOnce({
+      etag: "v4",
+      draft: {
+        id: "draft-2",
+        imageUrls: [],
+        prepared: {},
+        catalog: {
+          products: [{ images: [{ id: "custom-photo", url: photoUrl, status: "reachable" }] }],
+        },
+      },
+    });
+
+    const response = await publish(request("publish"));
+    expect(response.status).toBe(200);
+    expect(storage.publishDraft.mock.calls[0]?.[0]).toMatchObject({
+      catalog: { products: [{ images: [{ url: photoUrl }] }] },
+    });
+  });
 });

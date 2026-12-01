@@ -44,6 +44,7 @@ export async function GET(request: NextRequest) {
         id: product.id,
         name: product.name,
         slug: product.slug,
+        sku: product.variants.map((variant) => variant.sku).join(", "),
         image: product.images[0]?.url ?? null,
         price: product.price.amount,
         featured: product.featured,

@@ -45,6 +45,20 @@ collection names are retained. Price and availability are still pending
 business verification, just as before. Uploading a workbook does not verify
 inventory or turn purchase requests into paid orders.
 
+Each product in the uploaded draft preview and the published priority list has
+an individual editor. It changes the name, description, type, category, gender,
+collection, material, care, model information, existing variant names, SKUs,
+sizes, colors, prices and discounts, and the product photo order. A photo may
+be removed or uploaded as a JPG, PNG, WebP or AVIF up to 4 MB; the server
+optimizes it and stores it in private Blobs. Internal product and variant IDs
+remain stable. Editing a
+draft only updates the private draft; the owner still presses **Publish catalog**
+to put those changes on the site. Editing an already published product asks for
+confirmation and creates a new immutable catalog version immediately. Stale
+editors are rejected so that one save cannot silently overwrite another.
+While a workbook draft is pending, the published product editor is disabled;
+the owner edits that draft to avoid losing changes when it is published.
+
 The six category tiles on the homepage have separate photo controls in `/admin`.
 An owner can preview, upload and replace each tile with a JPG, PNG, WebP or AVIF
 file up to 4 MB, or return it to the current catalog photo. The server checks

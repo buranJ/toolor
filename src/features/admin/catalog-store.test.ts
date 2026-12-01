@@ -14,7 +14,7 @@ const blobs = vi.hoisted(() => ({
 }));
 vi.mock("@netlify/blobs", () => ({ getStore: () => blobs }));
 
-import { publishDraft } from "./catalog-store";
+import { publishDraft, replaceActiveCatalog } from "./catalog-store";
 
 const originalDriver = process.env.CATALOG_STORAGE_DRIVER;
 const originalContext = process.env.CONTEXT;
@@ -59,5 +59,30 @@ describe("catalog publication versions", () => {
     expect(activeWrites[0][1]).not.toMatchObject({
       id: (activeWrites[1][1] as { id: string }).id,
     });
+  });
+
+  it("uses the active pointer version and preserves draft provenance when editing one product", async () => {
+    process.env.CATALOG_STORAGE_DRIVER = "netlify";
+    process.env.CONTEXT = "production";
+    const draftId = randomUUID();
+    const oldVersionId = randomUUID();
+    blobs.getWithMetadata.mockResolvedValue({
+      etag: "active-etag",
+      data: {
+        id: oldVersionId,
+        publishedAt: new Date().toISOString(),
+        draftId,
+        draftEtag: "draft-etag",
+      },
+    });
+    const catalog = generatedProductFileSchema.parse(generatedCatalog);
+
+    expect(await replaceActiveCatalog(catalog, oldVersionId)).toBe(true);
+    expect(blobs.setJSON).toHaveBeenCalledWith(
+      "catalog/active",
+      expect.objectContaining({ draftId, draftEtag: "draft-etag" }),
+      { onlyIfMatch: "active-etag" },
+    );
+    expect(blobs.setJSON.mock.calls[0][0]).toMatch(/^catalog\/versions\//);
   });
 });
