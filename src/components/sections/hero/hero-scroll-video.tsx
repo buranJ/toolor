@@ -1,10 +1,11 @@
 "use client";
 
 import { getImageProps } from "next/image";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { BrandLogo } from "@/components/ui/brand-logo";
 import { ButtonLink } from "@/components/ui/button";
+import { HERO_POSTER_DESKTOP, HERO_POSTER_MOBILE } from "@/data/homepage-cover-slots";
 import {
   type FrameSource,
   type Painter,
@@ -14,11 +15,8 @@ import {
 import { HERO_DESKTOP_QUERY, HERO_TRACK, type HeroMode } from "./hero-media";
 import type { HeroSectionContent } from "./hero-section";
 
-const HERO_POSTER = "/media/hero/hero-poster.webp";
-const HERO_POSTER_MOBILE = "/media/hero/hero-poster-mobile.webp";
-
 /** Art-directed poster: each breakpoint's own crop through the optimizer. */
-const posters = (() => {
+function posterSources(desktopPoster: string, mobilePoster: string) {
   const common = {
     alt: "",
     fill: true,
@@ -26,13 +24,13 @@ const posters = (() => {
     fetchPriority: "high" as const,
     sizes: "100vw",
   };
-  const desktop = getImageProps({ ...common, src: HERO_POSTER }).props;
+  const desktop = getImageProps({ ...common, src: desktopPoster }).props;
   const { srcSet: mobile, ...img } = getImageProps({
     ...common,
-    src: HERO_POSTER_MOBILE,
+    src: mobilePoster,
   }).props;
   return { desktop: desktop.srcSet, mobile, img };
-})();
+}
 
 /**
  * Time constant of the scroll smoothing: the picture closes ~63% of the gap
@@ -106,10 +104,15 @@ const serverFalse = () => false;
 export function HeroScrollVideo({
   content,
   className = "",
+  desktopPoster = HERO_POSTER_DESKTOP,
+  mobilePoster = HERO_POSTER_MOBILE,
 }: {
   content: HeroSectionContent;
   className?: string;
+  desktopPoster?: string;
+  mobilePoster?: string;
 }) {
+  const posters = useMemo(() => posterSources(desktopPoster, mobilePoster), [desktopPoster, mobilePoster]);
   const sectionRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const sourceRef = useRef<FrameSource | null>(null);

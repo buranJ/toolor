@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { format, getDictionary, localePath, type Locale } from "@/i18n";
 import { formatMoney, getProductColorHex } from "@/lib/utils";
-import type { Product } from "@/types";
+import type { Product, ProductImage } from "@/types";
 
 import { WishlistToggle } from "./wishlist-toggle";
 import { ProductCardMedia } from "./product-card-media";
@@ -15,6 +15,7 @@ export function ProductCard({
   imageSizes = "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw",
   large = false,
   compact = false,
+  coverImage,
 }: {
   locale: Locale;
   product: Product;
@@ -23,6 +24,7 @@ export function ProductCard({
   imageSizes?: string;
   large?: boolean;
   compact?: boolean;
+  coverImage?: ProductImage;
 }) {
   const d = getDictionary(locale);
   const colors = product.colors ?? [];
@@ -39,7 +41,8 @@ export function ProductCard({
       >
         <ProductCardMedia
           href={href}
-          images={product.images}
+          images={coverImage ? [coverImage, ...product.images] : product.images}
+          allowAlternate={!coverImage}
           priority={imagePriority}
           sizes={imageSizes}
           fallbackLabel={product.productType ?? "TOOLOR"}

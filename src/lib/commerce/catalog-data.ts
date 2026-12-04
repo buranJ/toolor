@@ -18,12 +18,10 @@ export const loadPublishedCatalog = cache(async (): Promise<CatalogData> => {
   ]);
   const sourceProducts = active?.catalog.products ?? mockProducts;
   const sourceIds = new Set(sourceProducts.map((product) => product.id));
-  const productOrder =
-    priorities.productIds.length === sourceProducts.length &&
-    priorities.productIds.every((id) => sourceIds.has(id)) &&
-    sourceIds.size === priorities.productIds.length
-      ? priorities.productIds
-      : [];
+  const survivingPriorityIds = [...new Set(priorities.productIds)].filter((id) => sourceIds.has(id));
+  const productOrder = survivingPriorityIds.length
+    ? [...survivingPriorityIds, ...sourceProducts.map((product) => product.id).filter((id) => !survivingPriorityIds.includes(id))]
+    : [];
   const products: Product[] = sourceProducts.map(
     (product) => ({
       ...product,
@@ -52,12 +50,10 @@ export const loadPublishedCatalog = cache(async (): Promise<CatalogData> => {
     })),
   ];
   const collectionIds = new Set(collections.map((collection) => collection.id));
-  const collectionOrder =
-    priorities.collectionIds.length === collections.length &&
-    priorities.collectionIds.every((id) => collectionIds.has(id)) &&
-    collectionIds.size === priorities.collectionIds.length
-      ? priorities.collectionIds
-      : [];
+  const survivingCollectionIds = [...new Set(priorities.collectionIds)].filter((id) => collectionIds.has(id));
+  const collectionOrder = survivingCollectionIds.length
+    ? [...survivingCollectionIds, ...collections.map((collection) => collection.id).filter((id) => !survivingCollectionIds.includes(id))]
+    : [];
 
   return {
     products,

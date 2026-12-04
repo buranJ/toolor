@@ -193,20 +193,20 @@ export function AdminReviews({ copy: d }: { copy: Copy }) {
         <p className="text-sm text-[#647084]">{d.loading}</p>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(260px,0.8fr)_minmax(0,1.2fr)]">
-          <div>
+          <div className="min-w-0">
             {state.reviews.length === 0 ? (
               <p className="text-sm text-[#647084]">{d.reviewEmpty}</p>
             ) : null}
             <ol className="space-y-2">
               {state.reviews.map((review, index) => (
                 <li
-                  className="flex items-center gap-2 rounded-xl border border-[#e2e7ee] p-3"
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-[#e2e7ee] p-3"
                   key={review.id}
                 >
                   <span className="w-6 shrink-0 text-sm text-[#647084]">
                     {index + 1}
                   </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-[9rem]">
                     <p className="truncate text-sm font-semibold">
                       {review.translations.ru.name || d.reviewNew}
                     </p>

@@ -3,6 +3,7 @@ import Image from "next/image";
 import { BrandMark } from "@/components/ui/brand-mark";
 import { Container } from "@/components/ui/container";
 import { APP_STORES, StoreIcon } from "@/components/ui/app-store-links";
+import { APP_PHONE_PHOTO_BACK, APP_PHONE_PHOTO_FRONT, uploadedCoverUrl, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { format, getDictionary, type Locale } from "@/i18n";
 
 /**
@@ -11,10 +12,7 @@ import { format, getDictionary, type Locale } from "@/i18n";
  * garment the shop no longer sells — the previous pair pointed at product
  * images that were deleted with the old workbook.
  */
-const PHONE_PHOTO_BACK = "https://i.postimg.cc/sXcTcBYq/color34741.jpg";
-const PHONE_PHOTO_FRONT = "https://i.postimg.cc/8CdZ54HT/color35655.jpg";
-
-export function AppPromoSection({ locale }: { locale: Locale }) {
+export function AppPromoSection({ locale, covers = {} }: { locale: Locale; covers?: HomepageCovers }) {
   const d = getDictionary(locale);
   const copy = d.home.appPromo;
 
@@ -105,7 +103,7 @@ export function AppPromoSection({ locale }: { locale: Locale }) {
                     alt=""
                     fill
                     sizes="(max-width: 767px) 42vw, 240px"
-                    src={PHONE_PHOTO_BACK}
+                    src={uploadedCoverUrl(covers, "appPhoneBack") ?? APP_PHONE_PHOTO_BACK}
                   />
                 </div>
                 <div className="app-phone-ui-copy">
@@ -127,7 +125,7 @@ export function AppPromoSection({ locale }: { locale: Locale }) {
                     alt=""
                     fill
                     sizes="(max-width: 767px) 45vw, 270px"
-                    src={PHONE_PHOTO_FRONT}
+                    src={uploadedCoverUrl(covers, "appPhoneFront") ?? APP_PHONE_PHOTO_FRONT}
                   />
                 </div>
                 <div className="app-phone-floating-label">

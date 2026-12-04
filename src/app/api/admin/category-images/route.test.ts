@@ -15,15 +15,9 @@ const gate = vi.hoisted(() => vi.fn<() => Response | null>(() => null));
 
 vi.mock("@/features/admin/catalog-store", async () => {
   const { z } = await import("zod");
+  const { homepageCoverKeys } = await import("@/data/homepage-cover-slots");
   return {
-    categoryMosaicImagesSchema: z.object({
-      hats: z.string().optional(),
-      sets: z.string().optional(),
-      jackets: z.string().optional(),
-      shirts: z.string().optional(),
-      tshirts: z.string().optional(),
-      trousers: z.string().optional(),
-    }),
+    homepageCoverKeySchema: z.enum(homepageCoverKeys),
     ...storage,
   };
 });
@@ -80,7 +74,7 @@ describe("admin category photos", () => {
     const response = await POST(
       imageRequest(
         new File([pngBytes], "photo.png", { type: "image/png" }),
-        "jackets",
+        "splitMen",
       ),
     );
     expect(response.status).toBe(200);
@@ -88,7 +82,7 @@ describe("admin category photos", () => {
     const saved = storage.saveImage.mock.calls[0][0];
     expect((await sharp(saved).metadata()).format).toBe("webp");
     expect(storage.updateCategoryMosaicImage).toHaveBeenCalledWith(
-      "jackets",
+      "splitMen",
       "a".repeat(64),
     );
   });

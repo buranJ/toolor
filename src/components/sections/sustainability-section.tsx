@@ -2,19 +2,23 @@ import { ResilientEditorialImage } from "@/components/media/resilient-editorial-
 import { Container } from "@/components/ui/container";
 import { TextLink } from "@/components/ui/link";
 import { ScrollRevealMark } from "@/components/ui/scroll-reveal-mark";
+import { uploadedCoverImage, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { getDictionary, localePath, type Locale } from "@/i18n";
 import type { Product } from "@/types";
 
 export function SustainabilitySection({
   locale,
   product,
+  covers,
 }: {
   locale: Locale;
   product?: Product;
+  covers: HomepageCovers;
 }) {
   const d = getDictionary(locale);
   const copy = d.home.sustainability;
   const images = product ? product.images : [];
+  if (!images.length && !covers.sustainability) return null;
 
   // Material and care come from the imported workbook and stay in their source
   // language; only the labels and the fallbacks are translated.
@@ -40,7 +44,7 @@ export function SustainabilitySection({
         <div className="grid gap-10 lg:grid-cols-2 lg:items-center lg:gap-16">
           <div className="bg-frost-deep relative aspect-[4/5] overflow-hidden rounded-[2rem] shadow-[var(--shadow-soft)]">
             <ResilientEditorialImage
-              images={images}
+              images={[...uploadedCoverImage(covers, "sustainability"), ...images]}
               sizes="(max-width: 1024px) 100vw, 50vw"
               fallbackLabel="TOOLOR"
             />

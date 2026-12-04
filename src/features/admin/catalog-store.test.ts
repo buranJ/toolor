@@ -14,7 +14,7 @@ const blobs = vi.hoisted(() => ({
 }));
 vi.mock("@netlify/blobs", () => ({ getStore: () => blobs }));
 
-import { publishDraft, replaceActiveCatalog } from "./catalog-store";
+import { publishDraft, replaceActiveCatalog, updateCategoryMosaicImage } from "./catalog-store";
 
 const originalDriver = process.env.CATALOG_STORAGE_DRIVER;
 const originalContext = process.env.CONTEXT;
@@ -84,5 +84,24 @@ describe("catalog publication versions", () => {
       { onlyIfMatch: "active-etag" },
     );
     expect(blobs.setJSON.mock.calls[0][0]).toMatch(/^catalog\/versions\//);
+  });
+
+  it("changes one homepage cover without clearing another", async () => {
+    process.env.CATALOG_STORAGE_DRIVER = "netlify";
+    process.env.CONTEXT = "production";
+    blobs.getWithMetadata.mockResolvedValue({
+      etag: "covers-v1",
+      data: { hats: "a".repeat(64), splitWomen: "b".repeat(64) },
+    });
+    expect(await updateCategoryMosaicImage("splitMen", "c".repeat(64))).toBe(true);
+    expect(blobs.setJSON).toHaveBeenCalledWith(
+      "homepage/category-mosaic-images",
+      {
+        hats: "a".repeat(64),
+        splitWomen: "b".repeat(64),
+        splitMen: "c".repeat(64),
+      },
+      { onlyIfMatch: "covers-v1" },
+    );
   });
 });

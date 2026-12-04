@@ -16,6 +16,7 @@ export function ProductCardMedia({
   sizes,
   fallbackLabel,
   photoSoon,
+  allowAlternate = true,
 }: {
   href: string;
   images: ProductImage[];
@@ -23,12 +24,13 @@ export function ProductCardMedia({
   sizes: string;
   fallbackLabel: string;
   photoSoon: string;
+  allowAlternate?: boolean;
 }) {
   const [requested, setRequested] = useState(false);
   const [active, setActive] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const alternate = images[1];
+  const alternate = allowAlternate ? images[1] : undefined;
   function activate() {
     setRequested(true);
     setActive(true);

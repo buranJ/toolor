@@ -1,10 +1,7 @@
 import { NextRequest } from "next/server";
 
 import { adminGate, privateJson } from "@/features/admin/http";
-import {
-  categoryMosaicProductImage,
-  featuredCategoryMosaicItems,
-} from "@/data/featured-category-mosaic";
+import { defaultHomepageCover, homepageCoverSlots, uploadedCoverUrl } from "@/data/homepage-cover-slots";
 import {
   getActiveCatalog,
   getCategoryMosaicImages,
@@ -13,6 +10,7 @@ import {
   missingCatalogImage,
 } from "@/features/admin/catalog-store";
 import { getDictionary } from "@/i18n";
+import { commerce } from "@/lib/commerce";
 import { loadPublishedCatalog } from "@/lib/commerce/catalog-data";
 
 export const runtime = "nodejs";
@@ -21,11 +19,12 @@ export async function GET(request: NextRequest) {
   const denied = adminGate(request);
   if (denied) return denied;
   try {
-    const [active, draftRecord, catalog, categoryImages] = await Promise.all([
+    const [active, draftRecord, catalog, categoryImages, homeProducts] = await Promise.all([
       getActiveCatalog(),
       getDraft(),
       loadPublishedCatalog(),
       getCategoryMosaicImages(),
+      commerce.getProducts({ pageSize: 2_000 }),
     ]);
     const draft = draftRecord?.draft;
     const hasPendingPhotos = draft?.imageUrls.some(
@@ -59,20 +58,21 @@ export async function GET(request: NextRequest) {
         productIds: catalog.productOrder,
         collectionIds: catalog.collectionOrder,
       },
-      categoryTiles: featuredCategoryMosaicItems.map((item) => {
-        const customId = categoryImages[item.labelKey] ?? null;
-        const fallbackUrl =
-          categoryMosaicProductImage(item, catalog.products)?.url ?? null;
+      categoryTiles: homepageCoverSlots.map((slot) => {
+        const customId = categoryImages[slot.key] ?? null;
+        const fallbackUrl = defaultHomepageCover(slot.key, homeProducts.items);
         return {
-          key: item.labelKey,
-          label: getDictionary("ru").home.categoryMosaic.items[item.labelKey],
-          image: customId ? `/api/catalog-image/${customId}` : fallbackUrl,
+          key: slot.key,
+          group: slot.group,
+          label: getDictionary("ru").admin.homepageCoverLabels[slot.key],
+          image: customId ? uploadedCoverUrl(categoryImages, slot.key) : fallbackUrl,
           custom: Boolean(customId),
         };
       }),
       draft: visibleDraft
         ? {
             id: visibleDraft.id,
+            version: draftRecord?.etag,
             createdAt: visibleDraft.createdAt,
             workbook: visibleDraft.catalog.source.workbook,
             productCount: visibleDraft.catalog.products.length,

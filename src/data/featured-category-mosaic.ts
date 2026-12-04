@@ -71,8 +71,8 @@ export function categoryMosaicProductImage(
   products: Product[],
 ) {
   const product = products.find(
-    (entry) => entry.productType === item.productType,
-  );
+    (entry) => entry.productType === item.productType && entry.images.length,
+  ) ?? products.find((entry) => entry.productType === item.productType);
   const images = product?.images ?? [];
   return images[item.imageOffset] ?? images[0] ?? null;
 }

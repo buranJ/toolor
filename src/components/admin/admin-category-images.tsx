@@ -3,10 +3,15 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 
+import type {
+  HomepageCoverGroup,
+  HomepageCoverKey,
+} from "@/data/homepage-cover-slots";
 import type { Dictionary } from "@/i18n";
 
 export type CategoryTile = {
-  key: keyof Dictionary["home"]["categoryMosaic"]["items"];
+  key: HomepageCoverKey;
+  group: HomepageCoverGroup;
   label: string;
   image: string | null;
   custom: boolean;
@@ -120,9 +125,11 @@ function CategoryImageEditor({
             <button
               className="rounded-xl border border-[#c8d0dc] px-4 py-2 text-sm font-medium hover:bg-[#eef2ff] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1544b3] disabled:opacity-50"
               disabled={busy}
-              onClick={() => void onReset().then((reset) => {
-                if (reset) select(null);
-              })}
+              onClick={() =>
+                void onReset().then((reset) => {
+                  if (reset) select(null);
+                })
+              }
               type="button"
             >
               {copy.categoryPhotoReset}
@@ -167,13 +174,13 @@ export function AdminCategoryImages({
   return (
     <section
       className="mb-8 rounded-3xl bg-white p-6 shadow-sm sm:p-8"
-      aria-labelledby="admin-category-photos-title"
+      aria-labelledby="admin-homepage-covers-title"
     >
-      <h2 className="text-2xl font-semibold" id="admin-category-photos-title">
-        {copy.categoryPhotosTitle}
+      <h2 className="text-2xl font-semibold" id="admin-homepage-covers-title">
+        {copy.homepageCoversTitle}
       </h2>
       <p className="mt-2 mb-6 text-sm text-[#647084]">
-        {copy.categoryPhotosHint}
+        {copy.homepageCoversHint}
       </p>
       {error ? (
         <p aria-live="assertive" className="mb-4 text-sm text-[#821d2a]">
@@ -185,40 +192,49 @@ export function AdminCategoryImages({
           {message}
         </p>
       ) : null}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {tiles.map((tile) => (
-          <CategoryImageEditor
-            busy={busy}
-            copy={copy}
-            key={tile.key}
-            onReset={() =>
-              perform(async () => {
-                await checkResponse(
-                  await fetch("/api/admin/category-images", {
-                    method: "DELETE",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ key: tile.key }),
-                  }),
-                );
-              }, copy.categoryPhotoResetDone)
-            }
-            onSave={(file) =>
-              perform(async () => {
-                const form = new FormData();
-                form.set("key", tile.key);
-                form.set("file", file);
-                await checkResponse(
-                  await fetch("/api/admin/category-images", {
-                    method: "POST",
-                    body: form,
-                  }),
-                );
-              }, copy.categoryPhotoSaved)
-            }
-            tile={tile}
-          />
-        ))}
-      </div>
+      {[...new Set(tiles.map((tile) => tile.group))].map((group) => (
+        <div className="mb-8 last:mb-0" key={group}>
+          <h3 className="mb-4 border-b border-[#e2e7ee] pb-2 text-lg font-semibold">
+            {copy.homepageCoverGroups[group]}
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {tiles
+              .filter((tile) => tile.group === group)
+              .map((tile) => (
+                <CategoryImageEditor
+                  busy={busy}
+                  copy={copy}
+                  key={tile.key}
+                  onReset={() =>
+                    perform(async () => {
+                      await checkResponse(
+                        await fetch("/api/admin/category-images", {
+                          method: "DELETE",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ key: tile.key }),
+                        }),
+                      );
+                    }, copy.categoryPhotoResetDone)
+                  }
+                  onSave={(file) =>
+                    perform(async () => {
+                      const form = new FormData();
+                      form.set("key", tile.key);
+                      form.set("file", file);
+                      await checkResponse(
+                        await fetch("/api/admin/category-images", {
+                          method: "POST",
+                          body: form,
+                        }),
+                      );
+                    }, copy.categoryPhotoSaved)
+                  }
+                  tile={tile}
+                />
+              ))}
+          </div>
+        </div>
+      ))}
     </section>
   );
 }

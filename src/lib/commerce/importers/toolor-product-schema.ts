@@ -86,7 +86,9 @@ export const generatedProductFileSchema = z.object({
     worksheetCount: z.number().int().positive(),
     productWorksheetCount: z.number().int().positive(),
   }),
-  products: z.array(importedProductSchema).min(1),
+  // An owner may remove the final published product. Workbook uploads still
+  // reject an empty import in the parser before reaching this schema.
+  products: z.array(importedProductSchema),
 });
 
 export type ImportedProduct = z.infer<typeof importedProductSchema>;

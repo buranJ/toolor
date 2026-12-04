@@ -21,6 +21,7 @@ const requestSchema = z.object({
   version: z.string().min(1),
   edit: productEditSchema,
 });
+const deleteSchema = requestSchema.pick({ scope: true, version: true });
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -147,5 +148,56 @@ export async function PUT(request: NextRequest, context: Context) {
     return privateJson({
       error: error instanceof Error ? error.message : "Не удалось сохранить товар",
     }, error instanceof InvalidProductEditError ? 400 : 503);
+  }
+}
+
+export async function DELETE(request: NextRequest, context: Context) {
+  const denied = adminGate(request, true);
+  if (denied) return denied;
+  const parsed = deleteSchema.safeParse(await request.json().catch(() => null));
+  if (!parsed.success)
+    return privateJson({ error: "Запрос на удаление некорректен" }, 400);
+  const { id } = await context.params;
+  const { scope, version } = parsed.data;
+  try {
+    if (scope === "draft") {
+      const current = await getDraft();
+      if (!current || current.etag !== version)
+        return privateJson({ error: "Черновик изменился. Обновите страницу." }, 409);
+      if (!current.draft.catalog.products.some((product) => product.id === id))
+        return privateJson({ error: "Товар не найден" }, 404);
+      const products = current.draft.catalog.products.filter((product) => product.id !== id);
+      const imageUrls = [...new Set(products.flatMap((product) =>
+        product.images.map((image) => image.url).filter((url) => url.startsWith("https://")),
+      ))];
+      if (!(await replaceDraft({
+        ...current.draft,
+        catalog: { ...current.draft.catalog, products },
+        imageUrls,
+      }, current.etag)))
+        return privateJson({ error: "Черновик изменился. Обновите страницу." }, 409);
+      return privateJson({ ok: true });
+    }
+
+    const current = await getActiveCatalog();
+    if (!current || current.active.id !== version)
+      return privateJson({ error: "Каталог изменился. Обновите страницу." }, 409);
+    const pendingDraft = await getDraft();
+    if (pendingDraft && (
+      pendingDraft.draft.id !== current.active.draftId ||
+      pendingDraft.etag !== current.active.draftEtag ||
+      pendingDraft.draft.imageUrls.some((url) =>
+        !pendingDraft.draft.prepared[imageUrlKey(url)],
+      )
+    ))
+      return privateJson({ error: "Сначала завершите работу с черновиком каталога." }, 409);
+    if (!current.catalog.products.some((product) => product.id === id))
+      return privateJson({ error: "Товар не найден" }, 404);
+    const products = current.catalog.products.filter((product) => product.id !== id);
+    if (!(await replaceActiveCatalog({ ...current.catalog, products }, version)))
+      return privateJson({ error: "Каталог изменился. Обновите страницу." }, 409);
+    return privateJson({ ok: true });
+  } catch {
+    return privateJson({ error: "Не удалось удалить товар" }, 503);
   }
 }

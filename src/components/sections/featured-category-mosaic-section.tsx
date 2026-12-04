@@ -4,6 +4,7 @@ import { ResilientEditorialImage } from "@/components/media/resilient-editorial-
 import { Container } from "@/components/ui/container";
 import { ScrollRevealMark } from "@/components/ui/scroll-reveal-mark";
 import { featuredCategoryMosaicItems } from "@/data/featured-category-mosaic";
+import { uploadedCoverImage } from "@/data/homepage-cover-slots";
 import type { CategoryMosaicImages } from "@/features/admin/catalog-store";
 import { getDictionary, localePath, type Locale } from "@/i18n";
 import type { Product } from "@/types";
@@ -26,14 +27,17 @@ export function FeaturedCategoryMosaicSection({
   const d = getDictionary(locale);
   const copy = d.home.categoryMosaic;
 
-  const items = featuredCategoryMosaicItems.map((item) => ({
-    ...item,
-    label: copy.items[item.labelKey],
-    customImage: categoryImages[item.labelKey],
-    product: products.find(
-      (product) => product.productType === item.productType,
-    ),
-  }));
+  const items = featuredCategoryMosaicItems.flatMap((item) => {
+    const product = products.find((entry) => entry.productType === item.productType && entry.images.length)
+      ?? products.find((entry) => entry.productType === item.productType);
+    if (!product || (!product.images.length && !categoryImages[item.labelKey])) return [];
+    return [{ ...item, label: copy.items[item.labelKey], product }];
+  });
+  const columns = [1, 2, 3].map((column) => ({
+    column,
+    items: items.filter((item) => item.column === column),
+  })).filter(({ items: columnItems }) => columnItems.length);
+  if (!columns.length) return null;
 
   return (
     <section
@@ -57,15 +61,14 @@ export function FeaturedCategoryMosaicSection({
           </p>
         </header>
 
-        <div className="featured-category-mosaic mt-10 md:mt-14">
-          {[1, 2, 3].map((column) => (
+        <div className={`featured-category-mosaic mt-10 md:mt-14 featured-category-mosaic-columns-${columns.length}`} data-complete={items.length === featuredCategoryMosaicItems.length}>
+          {columns.map(({ column, items: columnItems }) => (
             <div
               className={`featured-category-column featured-category-column-${column}`}
+              data-count={columnItems.length}
               key={column}
             >
-              {items
-                .filter((item) => item.column === column)
-                .map((item, index) => (
+              {columnItems.map((item, index) => (
                   <Link
                     className={`featured-category-tile featured-category-tile-${item.size} group`}
                     data-mosaic-position={(column - 1) * 2 + index + 1}
@@ -76,15 +79,7 @@ export function FeaturedCategoryMosaicSection({
                       className="featured-category-image object-cover"
                       fallbackLabel=""
                       images={[
-                        ...(item.customImage
-                          ? [
-                              {
-                                id: item.customImage,
-                                url: `/api/catalog-image/${item.customImage}`,
-                                alt: "",
-                              },
-                            ]
-                          : []),
+                        ...uploadedCoverImage(categoryImages, item.labelKey),
                         ...leadImages(item.product, item.imageOffset),
                       ]}
                       sizes="(max-width: 767px) 50vw, 33vw"

@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
 import { ProductPhotoPending } from "@/components/media/product-photo-pending";
+import { uploadedCoverImage, type HomepageCoverKey, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { format, getDictionary, localePath, type Locale } from "@/i18n";
 import { formatMoney } from "@/lib/utils";
 import type { Product } from "@/types";
@@ -28,9 +29,11 @@ function circularOffset(index: number, active: number, total: number) {
 export function FeaturedCollectionSlider({
   locale,
   products,
+  covers,
 }: {
   locale: Locale;
   products: Product[];
+  covers: HomepageCovers;
 }) {
   const copy = getDictionary(locale).home.featuredCollection;
   const [activeIndex, setActiveIndex] = useState(0);
@@ -106,7 +109,7 @@ export function FeaturedCollectionSlider({
                 {/* Lazy even when active: the slider is screens below the
                     hero, and priority images are preloaded in the head. */}
                 <ResilientEditorialImage
-                  images={product.images}
+                  images={[...uploadedCoverImage(covers, `collection${index + 1}` as HomepageCoverKey), ...product.images]}
                   sizes="(max-width: 640px) 76vw, (max-width: 1024px) 48vw, 24rem"
                   fallbackLabel={product.productType ?? "TOOLOR"}
                   fallback={

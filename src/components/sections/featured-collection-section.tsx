@@ -1,4 +1,5 @@
 import { FeaturedCollectionSlider } from "@/components/sections/featured-collection-slider";
+import type { HomepageCovers } from "@/data/homepage-cover-slots";
 import { Container } from "@/components/ui/container";
 import { getDictionary, type Locale } from "@/i18n";
 import type { Product } from "@/types";
@@ -6,12 +7,15 @@ import type { Product } from "@/types";
 export function FeaturedCollectionSection({
   locale,
   products,
+  covers,
 }: {
   locale: Locale;
   products: Product[];
+  covers: HomepageCovers;
 }) {
   const d = getDictionary(locale);
   const copy = d.home.featuredCollection;
+  if (!products.length) return null;
 
   return (
     <section
@@ -27,7 +31,7 @@ export function FeaturedCollectionSection({
         </div>
       </Container>
 
-      <FeaturedCollectionSlider locale={locale} products={products} />
+      <FeaturedCollectionSlider covers={covers} locale={locale} products={products} />
     </section>
   );
 }

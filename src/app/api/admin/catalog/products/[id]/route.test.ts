@@ -24,7 +24,7 @@ vi.mock("@/features/admin/http", () => ({
   privateJson: (value: unknown, status = 200) => Response.json(value, { status }),
 }));
 
-import { GET, PUT } from "./route";
+import { DELETE, GET, PUT } from "./route";
 
 const catalog = generatedProductFileSchema.parse(generatedCatalog);
 const product = catalog.products[0];
@@ -61,6 +61,14 @@ function request(scope: "draft" | "published", version: string) {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ scope, version, edit: edited() }),
+  });
+}
+
+function deleteRequest(scope: "draft" | "published", version: string) {
+  return new NextRequest(`https://toolor.store/api/admin/catalog/products/${product.id}`, {
+    method: "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scope, version }),
   });
 }
 
@@ -145,6 +153,41 @@ describe("admin per-product editor", () => {
       },
     ), context);
     expect(response.status).toBe(400);
+    expect(storage.replaceActiveCatalog).not.toHaveBeenCalled();
+  });
+
+  it("removes one published product without changing the other cards", async () => {
+    const response = await DELETE(deleteRequest("published", "active-v1"), context);
+    expect(response.status).toBe(200);
+    const next = storage.replaceActiveCatalog.mock.calls[0][0];
+    expect(next.products).toHaveLength(catalog.products.length - 1);
+    expect(next.products.some((item) => item.id === product.id)).toBe(false);
+    expect(next.products[0]).toEqual(catalog.products[1]);
+    expect(storage.replaceDraft).not.toHaveBeenCalled();
+  });
+
+  it("removes a draft product only from the draft until publication", async () => {
+    pendingDraft();
+    const response = await DELETE(deleteRequest("draft", "draft-v1"), context);
+    expect(response.status).toBe(200);
+    const next = storage.replaceDraft.mock.calls[0][0];
+    expect(next.catalog.products.some((item) => item.id === product.id)).toBe(false);
+    expect(storage.replaceActiveCatalog).not.toHaveBeenCalled();
+  });
+
+  it("permits removing the final product without restoring mock cards", async () => {
+    storage.getActiveCatalog.mockResolvedValue({
+      active: { id: "active-v1" },
+      catalog: { ...catalog, products: [product] },
+    });
+    const response = await DELETE(deleteRequest("published", "active-v1"), context);
+    expect(response.status).toBe(200);
+    expect(storage.replaceActiveCatalog.mock.calls[0][0].products).toEqual([]);
+  });
+
+  it("does not delete a product when the catalog version changed", async () => {
+    const response = await DELETE(deleteRequest("published", "stale"), context);
+    expect(response.status).toBe(409);
     expect(storage.replaceActiveCatalog).not.toHaveBeenCalled();
   });
 });

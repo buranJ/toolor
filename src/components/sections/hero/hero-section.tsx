@@ -1,3 +1,4 @@
+import { uploadedCoverUrl, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { getDictionary, localePath, type Locale } from "@/i18n";
 
 import { HeroScrollVideo } from "./hero-scroll-video";
@@ -11,7 +12,7 @@ export interface HeroSectionContent {
   secondaryCta: { href: string; label: string };
 }
 
-export function HeroSection({ locale }: { locale: Locale }) {
+export function HeroSection({ locale, covers }: { locale: Locale; covers: HomepageCovers }) {
   const d = getDictionary(locale);
 
   // The first visit immediately shows the poster. Motion is enabled only
@@ -42,6 +43,8 @@ export function HeroSection({ locale }: { locale: Locale }) {
       <HeroScrollVideo
         content={content}
         className="-mt-[var(--header-height)]"
+        desktopPoster={uploadedCoverUrl(covers, "heroDesktop") ?? undefined}
+        mobilePoster={uploadedCoverUrl(covers, "heroMobile") ?? undefined}
       />
     </section>
   );

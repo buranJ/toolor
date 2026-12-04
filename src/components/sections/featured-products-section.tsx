@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
 import { ProductPhotoPending } from "@/components/media/product-photo-pending";
+import { uploadedCoverImage, type HomepageCoverKey, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { ProductCard } from "@/components/product/product-card";
 import { Container } from "@/components/ui/container";
 import { TextLink } from "@/components/ui/link";
@@ -13,12 +14,15 @@ import type { Product } from "@/types";
 export function FeaturedProductsSection({
   locale,
   products,
+  covers,
 }: {
   locale: Locale;
   products: Product[];
+  covers: HomepageCovers;
 }) {
   const d = getDictionary(locale);
   const [lead, ...supporting] = products;
+  if (!lead) return null;
   const detailImages = lead
     ? lead.images.length > 2
       ? [...lead.images.slice(2), ...lead.images.slice(0, 2)]
@@ -71,6 +75,7 @@ export function FeaturedProductsSection({
                 imageSizes="(max-width: 1024px) 100vw, 58vw"
                 locale={locale}
                 product={lead}
+                coverImage={uploadedCoverImage(covers, "featuredLead")[0]}
                 large
               />
             </div>
@@ -83,7 +88,7 @@ export function FeaturedProductsSection({
             >
               <ResilientEditorialImage
                 className="product-card-media object-cover"
-                images={detailImages}
+                images={[...uploadedCoverImage(covers, "featuredDetail"), ...detailImages]}
                 sizes="(max-width: 1024px) 100vw, 42vw"
                 fallbackLabel="Detail / TOOLOR"
                 fallback={
@@ -116,8 +121,8 @@ export function FeaturedProductsSection({
           ) : null}
 
           <div className="grid grid-cols-2 gap-5 lg:col-span-12 lg:grid-cols-4 lg:gap-6">
-            {supporting.slice(0, 4).map((product) => (
-              <ProductCard key={product.id} locale={locale} product={product} />
+            {supporting.slice(0, 4).map((product, index) => (
+              <ProductCard coverImage={uploadedCoverImage(covers, `featuredSupport${index + 1}` as HomepageCoverKey)[0]} key={product.id} locale={locale} product={product} />
             ))}
           </div>
         </div>

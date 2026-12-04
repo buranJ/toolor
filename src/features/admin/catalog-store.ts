@@ -3,6 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { z } from "zod";
 
+import { homepageCoverKeys } from "@/data/homepage-cover-slots";
+import type { HomepageCoverKey, HomepageCovers } from "@/data/homepage-cover-slots";
 import { generatedProductFileSchema } from "@/lib/commerce/importers/toolor-product-schema";
 
 const activeSchema = z.object({
@@ -20,18 +22,10 @@ export const prioritiesSchema = z.object({
 export const missingCatalogImage = "missing" as const;
 
 const imageIdSchema = z.string().regex(/^[a-f0-9]{64}$/);
-export const categoryMosaicImagesSchema = z.object({
-  hats: imageIdSchema.optional(),
-  sets: imageIdSchema.optional(),
-  jackets: imageIdSchema.optional(),
-  shirts: imageIdSchema.optional(),
-  tshirts: imageIdSchema.optional(),
-  trousers: imageIdSchema.optional(),
-});
-export type CategoryMosaicImageKey = keyof z.infer<
-  typeof categoryMosaicImagesSchema
->;
-export type CategoryMosaicImages = z.infer<typeof categoryMosaicImagesSchema>;
+export const homepageCoverKeySchema = z.enum(homepageCoverKeys);
+export const categoryMosaicImagesSchema = z.partialRecord(homepageCoverKeySchema, imageIdSchema);
+export type CategoryMosaicImageKey = HomepageCoverKey;
+export type CategoryMosaicImages = HomepageCovers;
 
 const draftSchema = z.object({
   id: z.uuid(),
@@ -130,6 +124,7 @@ export async function savePriorities(value: CatalogPriorities) {
 export async function getCategoryMosaicImages(): Promise<CategoryMosaicImages> {
   if (!catalogStorageEnabled()) return {};
   try {
+    // Keep the existing key so six previously uploaded category covers survive.
     const raw = await store().get("homepage/category-mosaic-images", {
       type: "json",
     });

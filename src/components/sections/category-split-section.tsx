@@ -3,19 +3,23 @@ import Link from "next/link";
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
 import { Container } from "@/components/ui/container";
 import { TextLink } from "@/components/ui/link";
+import { uploadedCoverImage, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { getDictionary, localePath, type Locale } from "@/i18n";
 import type { Product } from "@/types";
+import type { ProductImage } from "@/types";
 
 function CategoryPanel({
   product,
   title,
   href,
   viewLabel,
+  coverImages,
 }: {
   product?: Product;
   title: string;
   href: string;
   viewLabel: string;
+  coverImages: ProductImage[];
 }) {
   return (
     <Link
@@ -24,7 +28,7 @@ function CategoryPanel({
     >
       <ResilientEditorialImage
         className="category-panel-image object-cover"
-        images={product?.images ?? []}
+        images={[...coverImages, ...(product?.images ?? [])]}
         sizes="(max-width: 768px) 100vw, 50vw"
         fallbackLabel="TOOLOR"
       />
@@ -49,13 +53,18 @@ export function CategorySplitSection({
   locale,
   menProduct,
   womenProduct,
+  covers,
 }: {
   locale: Locale;
   menProduct?: Product;
   womenProduct?: Product;
+  covers: HomepageCovers;
 }) {
   const d = getDictionary(locale);
   const copy = d.home.categorySplit;
+  const menVisible = Boolean(menProduct && (menProduct.images.length || covers.splitMen));
+  const womenVisible = Boolean(womenProduct && (womenProduct.images.length || covers.splitWomen));
+  if (!menVisible && !womenVisible) return null;
 
   return (
     <section
@@ -73,18 +82,20 @@ export function CategorySplitSection({
           </TextLink>
         </div>
         <div className="category-split mt-10 flex flex-col gap-5 md:flex-row">
-          <CategoryPanel
+          {menVisible ? <CategoryPanel
             href={localePath(locale, "/catalog/men")}
             product={menProduct}
             title={copy.men}
             viewLabel={d.common.view}
-          />
-          <CategoryPanel
+            coverImages={uploadedCoverImage(covers, "splitMen")}
+          /> : null}
+          {womenVisible ? <CategoryPanel
             href={localePath(locale, "/catalog/women")}
             product={womenProduct}
             title={copy.women}
             viewLabel={d.common.view}
-          />
+            coverImages={uploadedCoverImage(covers, "splitWomen")}
+          /> : null}
         </div>
       </Container>
     </section>

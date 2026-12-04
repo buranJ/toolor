@@ -1,6 +1,7 @@
 import { ResilientEditorialImage } from "@/components/media/resilient-editorial-image";
 import { ButtonLink } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { uploadedCoverImage, type HomepageCovers } from "@/data/homepage-cover-slots";
 import { format, getDictionary, type Locale } from "@/i18n";
 import { instagramHandle, socialLinks } from "@/lib/config/social";
 import type { ProductImage } from "@/types";
@@ -27,11 +28,14 @@ function InstagramGlyph() {
 export function ModernNomadsSection({
   locale,
   images,
+  covers,
 }: {
   locale: Locale;
   images: ProductImage[];
+  covers: HomepageCovers;
 }) {
   const copy = getDictionary(locale).home.modernNomads;
+  if (!images.length && !covers.nomads) return null;
 
   return (
     <section
@@ -40,7 +44,7 @@ export function ModernNomadsSection({
     >
       <ResilientEditorialImage
         className="object-cover opacity-70"
-        images={images}
+        images={[...uploadedCoverImage(covers, "nomads"), ...images]}
         sizes="100vw"
         fallbackLabel="TOOLOR"
       />

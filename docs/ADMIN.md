@@ -59,14 +59,26 @@ editors are rejected so that one save cannot silently overwrite another.
 While a workbook draft is pending, the published product editor is disabled;
 the owner edits that draft to avoid losing changes when it is published.
 
-The six category tiles on the homepage have separate photo controls in `/admin`.
-An owner can preview, upload and replace each tile with a JPG, PNG, WebP or AVIF
-file up to 4 MB, or return it to the current catalog photo. The server checks
-the decoded image, bounds it to 40 megapixels, and saves a 2400px WebP at
-quality 92 in the same private Blobs store. Each tile points to its own
-content-addressed photo, so replacing one does not affect the catalog or other
-tiles. The homepage reads the current tile pointers on each request. Uploaded
-photos persist across Netlify deployments; older images are not pruned yet.
+Each product also has a **Delete** button with a browser confirmation. Cancelling
+does nothing. Deleting from a draft changes only that draft until it is published;
+deleting from the published catalog creates a new immutable version immediately.
+The remaining product and collection priorities are reconciled automatically.
+The storefront selects replacement products for homepage sections, hides sections
+or category tiles with no matching product, and removes deleted product URLs from
+navigation. Historical catalog versions and image blobs are retained for now.
+
+The homepage cover editor in `/admin` contains 27 independent image slots:
+desktop/mobile hero posters, six category tiles, men/women panels, seven
+collection slides, six featured product placements, two editorial sections and
+two app phone mockups. The hero animation remains its video; the poster slots
+affect the still image shown while it loads or when motion is reduced. An owner
+can preview, upload and replace each cover with a JPG, PNG, WebP or AVIF file up
+to 4 MB, or return it to the current source image. The server checks the decoded
+image, bounds it to 40 megapixels, and saves a 2400px WebP at quality 92 in the
+same private Blobs store. Each slot points to its own content-addressed photo,
+so replacing one does not affect the catalog or other slots. The homepage reads
+the current pointers on each request. Uploaded photos persist across Netlify
+deployments; older images are not pruned yet.
 
 The homepage reviews section is also managed in `/admin`. The six existing
 placeholder reviews remain editable and are marked as demonstrations. An owner

@@ -1317,6 +1317,14 @@ body:has([data-page="about"]) .footer-mountain-cut {
   gap: clamp(0.65rem, 1vw, 1rem);
 }
 
+.featured-category-mosaic-columns-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.featured-category-mosaic-columns-1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .featured-category-column {
   display: grid;
   min-height: 0;
@@ -1330,6 +1338,10 @@ body:has([data-page="about"]) .footer-mountain-cut {
 
 .featured-category-column-2 {
   grid-template-rows: 1.22fr 0.78fr;
+}
+
+.featured-category-column[data-count="1"] {
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .featured-category-tile {
@@ -1434,6 +1446,17 @@ body:has([data-page="about"]) .footer-mountain-cut {
 
   .featured-category-column {
     display: contents;
+  }
+
+  .featured-category-mosaic[data-complete="false"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(13rem, auto);
+  }
+
+  .featured-category-mosaic[data-complete="false"] .featured-category-tile {
+    grid-column: 1;
+    grid-row: auto;
+    border-radius: 1.1rem;
   }
 
   .featured-category-tile {

@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import sharp from "sharp";
 
 import {
-  categoryMosaicImagesSchema,
+  homepageCoverKeySchema,
   saveImage,
   updateCategoryMosaicImage,
 } from "@/features/admin/catalog-store";
@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   if (denied) return denied;
   try {
     const form = await request.formData();
-    const key = categoryMosaicImagesSchema.keyof().safeParse(form.get("key"));
+    const key = homepageCoverKeySchema.safeParse(form.get("key"));
     const file = form.get("file");
     if (!key.success || !(file instanceof File))
       return privateJson({ error: "Выберите карточку и фотографию" }, 400);
@@ -83,9 +83,9 @@ export async function DELETE(request: NextRequest) {
   const denied = adminGate(request, true);
   if (denied) return denied;
   const raw: unknown = await request.json().catch(() => null);
-  const key = categoryMosaicImagesSchema
-    .keyof()
-    .safeParse(raw && typeof raw === "object" && "key" in raw ? raw.key : null);
+  const key = homepageCoverKeySchema.safeParse(
+    raw && typeof raw === "object" && "key" in raw ? raw.key : null,
+  );
   if (!key.success) return privateJson({ error: "Карточка не найдена" }, 400);
   try {
     if (!(await updateCategoryMosaicImage(key.data, null)))
